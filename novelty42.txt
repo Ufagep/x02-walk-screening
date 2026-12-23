@@ -1,0 +1,43 @@
+﻿p=191 vertices=48 edges=113 arcs=228
+1.2   T4 (2x2 step)                det=True distinct=48   chi2/df=3.91 biased
+1.4   alt succ/pred (double cover) det=True distinct=2    chi2/df=250.62 degenerate
+1.6   greedy map                   det=True distinct=8    chi2/df=105.37 biased
+1.9   self-avoiding greedy         det=True distinct=42   chi2/df=5.92 biased
+1.10  double spiral GxG            det=True distinct=405  key-space non-vertex
+2.1   sponge-in-sponge (succ x N)  det=True distinct=47   chi2/df=7.17 biased
+2.2   Merkle recursion             det=True distinct=15   chi2/df=29.59 biased
+2.3   self-programming sponge      det=True distinct=48   chi2/df=3.28 biased
+2.4   fractal absorb schedule      det=True distinct=48   chi2/df=1.42 ok
+2.5   line graph / edge sponge     det=True distinct=110  key-space non-vertex
+2.6   wave sponge (vector state)   det=True distinct=2    chi2/df=250.65 degenerate
+2.7   deep sponge (history)        det=True distinct=48   chi2/df=3.82 biased
+2.8   event nesting                det=True distinct=48   chi2/df=2.93 ok
+2.9   neighbour feedback           det=True distinct=48   chi2/df=3.66 biased
+2.10  two-level NB+MH              det=True distinct=10   chi2/df=140.85 biased
+3.1   least-visited                det=True distinct=48   chi2/df=2.82 ok
+3.2   Warnsdorff                   det=True distinct=15   chi2/df=263.02 biased
+3.3   CA mod 2                     det=True distinct=22   chi2/df=29.80 biased
+4.2   nonlinear CA                 det=True distinct=13   chi2/df=59.39 biased
+3.4   bilinear (two walks)         det=True distinct=405  key-space non-vertex
+3.5   swap gossip                  det=True distinct=226  key-space non-vertex
+3.7   automorphism twist           det=True distinct=48   chi2/df=5.86 biased
+3.8   GxG Latin square             det=True distinct=268  key-space non-vertex
+3.9   memory-k / queue             det=True distinct=48   chi2/df=5.61 biased
+4.3   complement graph walk        det=True distinct=48   chi2/df=1.06 ok
+5.10  complement twin (G / complement) det=True distinct=48   chi2/df=1.23 ok
+4.4   permutation sponge           det=True distinct=47   chi2/df=190.22 biased
+4.5   median/triple simplex        det=True distinct=276  key-space non-vertex
+4.6   colouring walk               det=True distinct=6    chi2/df=113.24 degenerate
+4.7   matching walk                det=True distinct=10   chi2/df=77.16 biased
+4.8   adaptive ell                 det=True distinct=47   chi2/df=7.78 biased
+4.10  Kirchhoff determinant        det=True distinct=5    chi2/df=258.59 degenerate
+4.11  wave sponge (continuous, same as 2.6) det=True distinct=2    chi2/df=250.65 degenerate
+5.1   BFS layers                   det=True distinct=26   chi2/df=30.61 biased
+5.2   minimax                      det=True distinct=42   chi2/df=27.64 biased
+5.3   barycentric subdivision      det=True distinct=23   chi2/df=42.66 biased
+5.4   ball hypergraph              det=True distinct=157  key-space non-vertex
+5.5   DFS dragon                   det=True distinct=1    key-space non-vertex
+5.6   colouring (same as 4.6)      det=True distinct=6    chi2/df=113.24 degenerate
+5.7   compass Im(t)                det=True distinct=1    chi2/df=512.00 degenerate
+5.8   pulsing rate                 det=True distinct=48   chi2/df=2.22 ok
+5.9   simplex triple (same as 4.5) det=True distinct=276  key-space non-vertex
