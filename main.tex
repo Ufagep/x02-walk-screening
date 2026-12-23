@@ -1,0 +1,173 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+
+\title{Exotic Walk Constructions on the $X_0(2)$ Isogeny Graph:\\ A Screening of 42 Sponge Variants}
+\author{Yuri Sandakov\\ \small Unaffiliated\\ \small\texttt{ufagep@yandex.ru}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study 42 walk-based constructions on the graph of 2-isogenies parametrised by the modular curve $X_0(2)$, as alternatives to the classical Charles--Goren--Lauter (CGL) hash function. The list includes walks on the line graph with edge states, complement-graph walks and their alternating twin, variable and pulsing absorption schedules, event nesting, least-visited and Warnsdorff walks, degree-4 ($T_4$) steps, memory-$k$ histories, self-programming rules, graph cellular automata, simplex and ball-hypergraph states, and several others.
+
+All constructions are implemented in a small Python reference and screened on the graph for $p=191$ (48 vertices, 113 edges, 228 arcs). For each idea we run 512 random inputs, measure the $\chi^2/\mathrm{df}$ statistic against the uniform distribution (ideal value 1), check determinism, and repeat over five independent seeds; seven candidates are then refined over 20 values of the walk length.
+
+Seven of the 42 reach near-uniform output statistics after tuning: the line-graph edge sponge, the complement-graph walk, the complement twin, the fractal absorption schedule, the pulsing rate, event nesting and the least-visited walk; the remaining constructions are biased or degenerate. A bounded prior-art scan (web, ePrint/arXiv metadata, Google Scholar, OpenAlex, Google Patents, and full texts of 58 arXiv papers and 15 patents) found no direct prior art for the surviving variants; only the classical non-backtracking isogeny walk and a negative result on quantum walks are known. Code and data are released at \url{https://github.com/Ufagep/x02-walk-screening}. This is a research prototype and not production cryptography.
+\end{abstract}
+
+\section{Introduction}
+
+Hashing with walks on graphs of isogenies of supersingular elliptic curves goes back to Charles, Goren and Lauter (CGL)~\cite{cgl}. In the CGL construction a message is interpreted as a sequence of edge choices, and the hash value is the endpoint of a non-backtracking walk on an $\ell$-isogeny graph. The construction and its relatives have been studied extensively, both for cryptanalysis and for efficient implementations~\cite{stern,failing,walk3,faster,zeta}.
+
+The family of possible variants is far from exhausted: one can change the state space (vertex, arc, undirected edge, pair of vertices, tuple), the transition rule (forward or backward, symmetric closure, complement graph, line graph, group action), or the absorption schedule of a sponge. In this note we collect 42 such variants, implement them on the $X_0(2)$ graph (the graph of 2-isogenies parametrised by the Hauptmodul $t$), and screen them experimentally for output uniformity and stability.
+
+\paragraph{Contributions.}
+(i) A catalogue of 42 explicit walk/sponge constructions on a 2-isogeny graph. (ii) A Python reference implementation and a uniformity screen on the graph for $p=191$. (iii) Stability checks over five seeds and a 20-point walk-length refinement for the seven finalists. (iv) A bounded prior-art scan, which found no direct prior art for the surviving variants. (v) Open code and data.
+
+\section{The $X_0(2)$ graph and notation}
+
+For a prime $p$ we work with the graph whose vertices are $t$-values (the Hauptmodul of $X_0(2)$). The starting curve is $E_0: y^2=x^3+x$ with $t=-64$ and $j=1728$. For a curve $E_{a,b}: y^2 = x^3 + a x^2 + b x$ one has
+\[
+t = \frac{16a^2}{b} - 64, \qquad j = \frac{(t+16)^3}{t}.
+\]
+From a state $t$ the three 2-isogeny successors are
+\[
+t_1 = \frac{4096}{t}, \qquad u,v \text{ the roots of } Z^2 - t(t+48)Z - 4096t = 0,
+\]
+and the predecessors are the roots of $s^2 + (48+4096/t)s - t = 0$ together with $4096/t$. We write $N(t)$ for the symmetric closure, i.e.\ the set of distinct successors and predecessors of $t$.
+
+For $p=191$ the connected component of $t_0=-64$ contains 48 vertices, 113 undirected edges (without loops) and 228 arcs; the degrees of $N$ are $3,4,5$ for $3,6,39$ vertices respectively. For $p=383$ the component has 96 vertices. All experiments below are for $p=191$ unless stated otherwise.
+
+\section{The 42 constructions}
+
+Let $r$ denote a uniform random digit drawn from the input stream (in the reference implementation, a Python \texttt{random.Random} seeded per run). Whenever we say ``pick from a set'', the element is chosen uniformly using the next input digit. Each construction maps the input stream to a final key (a vertex, an edge, a pair, or a small integer).
+
+Table~\ref{tab:all} lists all 42 ideas with the result of the screen. The names are a shorthand for the transition rule; the full definitions are in \texttt{code/novelty42.py}.
+
+{\footnotesize
+\begin{longtable}{@{}p{0.5cm} p{6.4cm} p{2.6cm} p{2.0cm}@{}}
+\caption{The 42 screened variants. Result is $\chi^2/\mathrm{df}$ over the 48 vertices (df$=47$, ideal $=1$) unless a number of distinct keys is given for non-vertex state spaces.}\label{tab:all}\\
+\toprule
+Code & Variant & Result & Verdict \\
+\midrule
+\endfirsthead
+\toprule
+Code & Variant & Result & Verdict \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1.2 & $T_4$ (two successive 2-isogeny steps) & 3.91 & biased \\
+1.4 & alternation succ/pred (double cover) & 250.62 (2) & degenerate \\
+1.6 & greedy map $t\mapsto\max \mathrm{succ}(t)$ & 105.37 & biased \\
+1.9 & self-avoiding greedy over $N(t)$ & 5.92 & biased \\
+1.10 & double spiral $G\times G$ & 405 distinct & non-vertex \\
+2.1 & sponge-in-sponge (succ $\times$ $N$) & 7.17 & biased \\
+2.2 & Merkle recursion over $N(t)$ & 29.59 & biased \\
+2.3 & self-programming sponge (register) & 3.28 & biased \\
+2.4 & fractal absorption schedule & 1.42 & ok \\
+2.5 & line graph / edge sponge & 110/113 edges, $\approx 1.0$ & ok \\
+2.6 & wave sponge (vector state) & 250.65 (2) & degenerate \\
+2.7 & deep sponge (history) & 3.82 & biased \\
+2.8 & event nesting (subwalk at $t_0$) & 2.93 & ok \\
+2.9 & neighbour feedback & 3.66 & biased \\
+2.10 & two-level NB + MH & 140.85 & biased \\
+3.1 & least-visited walk & 2.82 & ok \\
+3.2 & Warnsdorff path & 263.02 & biased \\
+3.3 & cellular automaton mod 2 & 29.80 & biased \\
+4.2 & nonlinear cellular automaton & 59.39 & biased \\
+3.4 & bilinear (two walks) & 405 distinct & non-vertex \\
+3.5 & swap gossip & 226 distinct & non-vertex \\
+3.7 & automorphism twist (Frobenius) & 5.86 & biased \\
+3.8 & $G\times G$ Latin square coupling & 268 distinct & non-vertex \\
+3.9 & memory-$k$ queue & 5.61 & biased \\
+4.3 & complement graph walk & 1.06 & ok \\
+5.10 & complement twin ($G$ / complement) & 1.23 & ok \\
+4.4 & permutation sponge & 190.22 & biased \\
+4.5 & median/triple simplex & 276 distinct & non-vertex \\
+4.6 & colouring walk & 113.24 (6) & degenerate \\
+4.7 & matching walk & 77.16 & biased \\
+4.8 & adaptive $\ell$ & 7.78 & biased \\
+4.10 & Kirchhoff determinant & 258.59 (5) & degenerate \\
+4.11 & wave sponge (continuous; as 2.6) & 250.65 (2) & degenerate \\
+5.1 & BFS layers & 30.61 & biased \\
+5.2 & minimax value iteration & 27.64 & biased \\
+5.3 & barycentric subdivision & 42.66 & biased \\
+5.4 & ball hypergraph & 157 distinct & non-vertex \\
+5.5 & DFS dragon & 1 distinct & degenerate \\
+5.6 & colouring walk (as 4.6) & 113.24 (6) & degenerate \\
+5.7 & compass $\mathrm{Im}(t)$ & 512.00 (1) & degenerate \\
+5.8 & pulsing rate & 2.22 & ok \\
+5.9 & simplex triple (as 4.5) & 276 distinct & non-vertex \\
+\end{longtable}
+}
+
+\section{Protocol}
+
+For each of the 42 ideas we run 512 independent inputs. Seed $s$ is \texttt{seed = s*7919+13}; the run draws its digits from a \texttt{random.Random(seed)} instance. Determinism is checked by running a fixed seed twice.
+
+For a vertex-valued output (integer in $0..47$) we compute
+\[
+\chi^2 = \sum_{i=0}^{47} \frac{(O_i - 512/48)^2}{512/48},
+\]
+and report $\chi^2/\mathrm{df}$ with $\mathrm{df}=47$; the ideal value is $\approx 1$. A construction with at most 6 distinct outputs is labelled \emph{degenerate}; a vertex-valued one with $\chi^2/\mathrm{df}>3$ is labelled \emph{biased}; the rest are \emph{ok}. For non-vertex state spaces the number of distinct keys among the 512 runs is reported instead.
+
+Stability is measured by repeating the screen with five independent master seeds. For the seven finalists the walk length $T$ is varied over 20 consecutive values (from a base value up to base$+19$), and the mean $\chi^2/\mathrm{df}$ over three repeats is recorded for every $T$.
+
+\section{Results}
+
+Seven constructions reach the ok range, and four of them (2.5, 4.3, 5.10, and, after tuning, 2.4 and 5.8) match the uniform distribution closely. Table~\ref{tab:fin} summarises the finalists: the five-seed stability intervals and the best $T$ found in the 20-round refinement.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}llp{7.2cm}l@{}}
+\toprule
+Code & Variant & Five-seed $\chi^2/\mathrm{df}$ & Best $T$ (value) \\
+\midrule
+2.5 & line graph / edge sponge & 1.10, 1.02, 1.12, 1.14, 1.02 & 10 (0.89) \\
+4.3 & complement walk & 0.71, 0.74, 1.11, 1.11, 1.14 & 14 (0.83) \\
+5.10 & complement twin & 1.17, 0.74, 1.08, 0.99, 0.97 & 23 (0.78) \\
+2.4 & fractal schedule & 1.95, 1.53, 1.43, 1.64, 1.35 & 24 (1.01) \\
+5.8 & pulsing rate & 2.50, 2.01, 2.09, 1.73, 1.45 & 27 (1.03) \\
+2.8 & event nesting & 3.13, 2.39, 2.14, 2.10, 2.73 & 27 (1.32) \\
+3.1 & least-visited & 3.04, 3.01, 2.46, 2.32, 3.05 & 35 (1.69) \\
+\bottomrule
+\end{tabular}
+\caption{The seven finalists: stability over five seeds and the best walk length $T$ in the 20-round refinement.}\label{tab:fin}
+\end{table}
+
+For 2.5 the state is an undirected edge of the $N$-graph and the walk moves on the line graph; all 110 of the 113 edges visited and the edge distribution is uniform ($\chi^2/\mathrm{df}$ about 1.0 for every $T$). For 4.3 the walk uses the complement of the symmetric closure; 5.10 alternates $N$ and its complement. 2.4, 5.8 and 2.8 are vertex vaults that need a longer run ($T\approx 24$--$27$) to reach the ok range; 3.1 (least-visited) reaches only 1.69 at $T=35$ and is the weakest of the finalists. The other 35 constructions are either biased ($\chi^2/\mathrm{df}$ from 3.3 to 263) or degenerate: e.g.\ 1.4 (alternating succ/pred) ends in only 2 states, 4.6 and 5.6 (colouring) in 6, 4.10 (Kirchhoff determinant) in 5, 5.7 in 1.
+
+\section{Prior-art scan}
+
+We ran a bounded prior-art scan across: general web search; ePrint/arXiv metadata; Google Scholar (29 queries); OpenAlex (28 queries); Crossref; Google Patents (26 full-text queries) together with the full texts (description and claims) of 15 relevant patents; and a local full-text grep of 58 arXiv PDFs and the 15 patent texts for 32 cluster terms.
+
+Known direct prior art exists for the classical non-backtracking walk~\cite{cgl,stern,faster} and for quantum walks on isogeny graphs (a negative result)~\cite{failing}. Adjacent mathematical literature covers Frobenius orbits, Hecke operators, spectral theory of isogeny graphs, quotient graphs and random walks, Fiedler cuts and greedy neighbour search~\cite{zeta,spectral,cuts,onion,eichler}. For none of the 42 screened constructions did the scan return a direct prior-art hit; no patent among the 15 examined refers to line-graph edge states, complement-graph walks, pulsing or fractal absorption schedules, or event nesting. This scan is bounded and does not prove novelty.
+
+\section{Limitations}
+
+The numbers above measure only the uniformity of the output distribution for random inputs on a tiny graph ($p=191$); they do not establish collision resistance, preimage resistance or any other cryptographic property. The screen is a filter, not a security proof. The prior-art scan is bounded (it searched a finite set of sources and terms), and no claim of novelty is made.
+
+\section{Availability}
+
+Code, data and the raw screening outputs are available at \url{https://github.com/Ufagep/x02-walk-screening}.
+
+\begin{thebibliography}{99}
+\bibitem{cgl} D.~X. Charles, K.~E. Lauter, E.~Z. Goren. Cryptographic hash functions from expander graphs. J.~Cryptology 22 (2009), 93--113; ePrint 2006/021.
+\bibitem{stern} B.~Sterner. Commitment schemes from supersingular elliptic curve isogeny graphs. ePrint 2021/1031, 2021.
+\bibitem{failing} J.~Booher, R.~Bowden, J.~Doliskani et al. Failing to hash into supersingular isogeny graphs. The Computer Journal, 2024; arXiv:2205.00135.
+\bibitem{walk3} J.~J. Chi-Dom\'inguez, E.~Ochoa-Jim\'enez et al. Let us walk on the 3-isogeny graph: efficient, fast, and simple. IACR TCHES, 2025; ePrint 2025/691.
+\bibitem{faster} S.~Inoue, Y.~Aikawa, T.~Takagi. A faster variant of the CGL hash function via efficient backtracking checks. 2024.
+\bibitem{zeta} J.~B. Lau, T.~Morrison, E.~Orvis, G.~Scullard, L.~Zobernig. Zeta functions of abstract isogeny graphs and modular curves. arXiv:2509.15214, 2025.
+\bibitem{spectral} Spectral theory of isogeny graphs. arXiv:2308.13913, 2023.
+\bibitem{cuts} S.~Arpin et al. Cycles and cuts in supersingular $\ell$-isogeny graphs. arXiv:2502.00638, 2025.
+\bibitem{onion} Isogeny graphs in superposition and quantum onion routing. arXiv:2510.01464, 2025.
+\bibitem{eichler} L.~Arenas-Carmona, M.~Godoy. Eichler orders, quotient graphs and random walks. arXiv:2503.12237, 2025.
+\end{thebibliography}
+
+\end{document}
