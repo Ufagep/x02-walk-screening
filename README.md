@@ -1,15 +1,16 @@
-# Exotic walk constructions on the X0(2) isogeny graph — screening of 42 sponge variants
+# ARC Sponge — a walk-based sponge construction on the X0(2) isogeny graph
 
-Companion repository for the note *"Exotic Walk Constructions on the X0(2) Isogeny Graph: A Screening of 42 Sponge Variants"* (Yuri Sandakov, 2026; arXiv to appear).
+Companion repository for the note *"ARC Sponge: a Walk-Based Sponge Construction on the X0(2) Isogeny Graph"* (Yuri Sandakov, 2026; ePrint submitted).
 
-## Contents
+## Files
 
-- `novelty42.py` — implementations of the 42 variants and the uniformity screen (p=191: 48 vertices, 113 edges, 228 arcs)
-- `stability.py` — 5-seed stability check of the promising candidates
-- `refine20.py` — 20-round walk-length refinement for the seven finalists
-- `x02.py`, `isogen_hc.py`, `cardano_roots.py` — X0(2) graph arithmetic (t-coordinate, 2-isogeny successors/predecessors/symmetric closure)
-- `novelty42.txt`, `stability.txt`, `refine20.txt` — raw outputs
-- `main.tex` — LaTeX source of the note
+- `arc-sponge.pdf` — the note (PDF, printed from `arc-sponge.html`)
+- `arc-sponge.html` — HTML print source
+- `arc-sponge.tex` — LaTeX source
+- `COMMENTS-42.md` — follow-up comments and updated verdicts for the 42 screened variants (addendum to the screening note)
+- `novelty42.py`, `stability.py`, `refine20.py`, `x02.py`, `isogen_hc.py`, `cardano_roots.py` — reference code of the screening note (`novelty42.py` implements the 42 variants)
+- `novelty42.txt`, `stability.txt`, `refine20.txt` — raw outputs of the screening
+- `main.tex`, `arc-sponge.tex` — LaTeX sources
 
 ## Run
 
@@ -19,19 +20,15 @@ python stability.py
 python refine20.py
 ```
 
-Python 3.8+, no third-party packages.
+Python 3.8+, no third-party packages. The ARC sponge numbers were computed by the swarm scripts `calc-*.py` (not all shipped here); the paper lists the reproducible values.
 
 ## Result in one line
 
-Seven of the 42 variants reach uniform output statistics (chi2/df ~ 1) after tuning: line-graph edge sponge (2.5), complement-graph walk (4.3), complement twin (5.10), fractal absorption schedule (2.4), pulsing rate (5.8), event nesting (2.8), least-visited walk (3.1). The rest are biased or degenerate.
-
-## Prior art
-
-The note contains a bounded prior-art scan (web, ePrint/arXiv, Google Scholar, OpenAlex, Google Patents, full texts of 58 arXiv papers and 15 patents); no direct prior art was found for the surviving variants.
+ARC sponge state is (v, A): a vertex of the X0(2) graph and a c-bit accumulator; canonical step v4+te (two message bits per step, edge-tagged sibling branch, step tag r_i), block mode with Feistel flush v4+te-F. Differential and collision analysis on toy graphs p=191..2351 gives a closed formula c_eff = h/4 + 5/(16 q_merge n), finite-time absorption oracle ε(L,c), collision oracle p_coll = 2^{-c} Σπ_v² + O(ε²), static predictors, and generic multi-block bounds (Joux, Kelsey–Schneier blocked by positional binding, herding).
 
 ## Warning
 
-Research prototype. Not production cryptography. The statistics are a uniformity screen on a small graph and do not imply cryptographic security.
+Research prototype. Not production cryptography.
 
 ## License
 

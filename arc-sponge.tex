@@ -1,0 +1,172 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+
+\title{ARC Sponge: a Walk-Based Sponge Construction on the $X_0(2)$ Isogeny Graph}
+\author{Yuri Sandakov\\ \small Unaffiliated\\ \small\texttt{ufagep@yandex.ru}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We describe the ARC sponge (arc-chain sponge), a sponge construction whose state is a pair $(v, A)$ of a vertex $v$ of the graph $X_0(2)$ of 2-isogenies and a $c$-bit accumulator $A$. Every step absorbs two message bits: one chooses the next forward 2-isogeny (masked by a pseudorandom bit derived from $A$), the other conditionally XORs an edge-dependent tag into $A$; block boundaries are handled by a flush, either the original hash-based flush or its bijective Feistel variant (v4+te-F). We report the analytic framework built for small instances ($p = 191, 431, 983, 1019, 2351$): a spectral oracle for the differential (zero-difference) channel with the closed formula $c_{\rm eff} = h/4 + 5/(16\,q_{\rm merge}\,n)$; a finite-time absorption oracle $\varepsilon(L,c)$ with saturation $1-e^{-x}$; a collision oracle $p_{\rm coll} = 2^{-c}\sum_v \pi_v^2 + O(\varepsilon^2)$ and static predictors for 2-out graphs; the generic multi-block envelope (Joux, Kelsey--Schneier, herding); and a design criterion for $p$. Negative results and frozen lines (clock schedules, VDF and keyed variants) are listed explicitly. This is a research prototype, not production cryptography.
+\end{abstract}
+
+\section{Introduction}
+
+Hashing with walks on graphs of isogenies of supersingular elliptic curves goes back to Charles, Goren and Lauter (CGL)~\cite{cgl}. In a companion note~\cite{screen} we screened 42 walk/sponge constructions on the graph parametrised by the modular curve $X_0(2)$. The present note develops the most structured of these ideas, the forward-arc chain with a capacity (ARC sponge), into a definite construction with an analysis built around two channels: differential (zero-difference) collisions and birthday collisions.
+
+\paragraph{Contributions.}
+(i) Definition of the ARC sponge (Section 3): canonical step v4+te, block mode with flush, and the bijective Feistel flush v4+te-F.
+(ii) Spectral and finite-time oracles for the differential channel, with the closed formula for the effective capacity fraction (Section 4).
+(iii) Collision oracle and static predictors (Section 5).
+(iv) Generic multi-block envelope (Section 6) and the design of $p$ (Section 7).
+(v) An explicit list of negative results, excluded variants and frozen lines (Section 8).
+
+\section{The $X_0(2)$ graph and notation}
+
+For a prime $p$ we work with the graph whose vertices are $t$-values (the Hauptmodul of $X_0(2)$). From a state $t$ the three 2-isogeny successors are $t_1 = 4096/t$ and the roots $u,v$ of $Z^2 - t(t+48)Z - 4096t = 0$. Two of them form the forward pair $f_0(t)$, $f_1(t)$ (ordered canonically); the remaining one is the dual edge $W(t) = 4096/t$. A vertex with $f_0(t)=f_1(t)$ is called a $\Delta=0$ vertex; there are exactly two such vertices for every prime considered (at $p=191$: $t=127$ and $t=175$). We write $n$ for the number of vertices of the component; for the primes used below $n = 48, 108, 246, 255, 588$ for $p = 191, 431, 983, 1019, 2351$ ($n=(p+1)/4$ in all these cases). All numeric results are for these toy graphs.
+
+\section{The ARC sponge}
+
+\subsection{State and step}
+
+The state is a triple $(v, A, i)$: a vertex $v$, a $c$-bit accumulator $A$ and a step counter $i$. The message is consumed in pairs $(m_{2i}, m_{2i+1})$; an odd-length message is padded by one zero bit. All tags are domain-separated $\operatorname{trunc}_c \mathrm{SHA\text{-}256}$ values followed by \texttt{or 1}:
+\[
+\kappa(v) = \operatorname{trunc}_c \mathrm{SHA}(\text{"K"}\|code[v])\ \text{or 1},\quad
+e(v,b) = \operatorname{trunc}_c \mathrm{SHA}(\text{"E"}\|code[v]\|b)\ \text{or 1},\quad
+r_i = \operatorname{trunc}_c \mathrm{SHA}(\text{"R"}\|i).
+\]
+
+\subsection{Canonical variant v4+te}
+
+Step $i$ (two message bits):
+\begin{enumerate}
+\item $w_1,w_2 \leftarrow$ two low bits of $\mathrm{SHA}(\text{"W"}\|A\|i)$; $b_1 = m_{2i}\oplus w_1$, $b_2 = m_{2i+1}\oplus w_2$.
+\item If $f_0(v)\neq f_1(v)$: $v\leftarrow f_{b_1}(v)$, $A\leftarrow A\oplus\kappa(v)$; if also $b_2=1$: $A\leftarrow A\oplus e(v_{\rm old},b_1)\oplus r_i$.
+\item If $f_0(v)=f_1(v)$ ($\Delta=0$): $v\leftarrow f_0(v)$, $A\leftarrow A\oplus\kappa(v)\oplus[b_1](h_1(v_{\rm old})\oplus r_i)\oplus[b_2](h_2(v_{\rm old})\oplus r_i)$.
+\end{enumerate}
+
+\subsection{Block mode, flush, squeeze}
+
+Messages are processed in blocks of 256 bits (128 step pairs). At every block boundary the accumulator is flushed: $A\leftarrow\operatorname{trunc}_c \mathrm{SHA}(\text{"B"}\|A\|code[v]\|blk)$. The digest is squeezed from the pre-flush value $A_{\rm pre}$: $O = \mathrm{SHA\text{-}256}(\text{"S"}\|A_{\rm pre}\|code[v]\|blk\|L\|0)$. Including the block index, the final vertex code and the message length $L$ in the final hash blocks the Kelsey--Schneier attack (Section 6).
+
+\subsection{Feistel flush v4+te-F}
+
+With $A=(L,R)$ split into halves, one Feistel round is applied: $(L',R')=(R, L\oplus\operatorname{trunc}_{\lceil c/2\rceil}\mathrm{SHA}(\text{"BF"}\|R\|code[v_{\rm old}]\|blk))$; the inverse round is immediate. This restores the exact post-flush capacity $n\cdot 2^c$, removes the boundary channel and costs about $+0.8\%$ of a block.
+
+\section{Differential channel: oracles}
+
+\subsection{The pair chain H/V/B}
+
+For two messages differing in one bit, the pair of vertices evolves as a Markov chain on unordered pairs with classes H ($A_1=A_2, v_1\neq v_2$), B ($A_1\neq A_2, v_1\neq v_2$), V ($v_1=v_2, A_1\neq A_2$). Absorption occurs when the full states coincide. With $\varepsilon=2^{-c}$ the hazard on class $X$ is $\lambda_X=\varepsilon\mu_X c_X$. The chain has $M=n^2$ states; its quasi-stationary distribution and hazard are found by power iteration (spectral oracle).
+
+\subsection{Spectral oracle and closed formula}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$p$ & $n$ & $q_{\rm merge}n$ & $h_{\rm meas}$ & $c_{\rm eff}$ oracle & closed formula\\
+\midrule
+191 & 48 & 0.6170 & 0.9818 & 0.7539 & 0.7519\\
+431 & 108 & 0.5140 & 0.9900 & 0.8560 & 0.8555\\
+983 & 246 & 0.5673 & 0.9954 & 0.7995 & 0.7997\\
+1019 & 255 & 0.5787 & 0.9956 & 0.7887 & 0.7889\\
+2351 & 588 & 0.5298 & 0.9974 & 0.8387 & 0.8392\\
+\bottomrule
+\end{tabular}
+\caption{Spectral oracle at $c=10$ and the closed formula $c_{\rm eff}=h/4+5/(16 q_{\rm merge}n)$, $h=2\lambda_H/q_{\rm merge}$.}
+\end{table}
+
+The two ingredients are the scaling laws $\mu_V\cdot n\approx 1$ (0.9747--1.0035) and $\bar p_B\cdot n\approx 1/2$ (0.4988--0.5000), with $h\approx 0.98$--$1.00$. In leading order the rate of zero-difference events per message is
+\[
+\mathrm{rate}\approx 0.81\cdot (L/2)\cdot q_{\rm merge}(p)\cdot 2^{-c}\quad (c\ge 6),
+\]
+the 0.81 being the empirical correction (pooled 1093/1342.68 = $\times 0.814$, $z=-6.81$).
+
+\subsection{Finite-time oracle and saturation}
+
+After the flip the pair starts in V or B; the sub-stochastic recursion $w_{t+1}=w_tQ$ gives $\varepsilon(T)$; averaged over a uniform flip position it gives $\varepsilon_{\rm avg}$. The linear model $x=(L/4)\lambda 2^{-c}$ is replaced by $1-e^{-x}$.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$p$ & $c$ & $L$ & $c_{\rm eff}$ & $\lambda$ & $x_{\rm lin}$ & $1-e^{-x}$ & $\varepsilon_T$ & $\varepsilon_{\rm avg}$\\
+\midrule
+191 & 6 & 8192 & 0.7407 & 0.01904 & 0.6094 & 0.4563 & 0.4583 & 0.4241\\
+983 & 6 & 8192 & 0.7856 & 0.00362 & 0.1160 & 0.1095 & 0.1129 & 0.1109\\
+191 & 8 & 256 & 0.7512 & 0.01931 & 0.00483 & 0.00482 & 0.00572 & 0.00566\\
+191 & 10 & 8192 & 0.7539 & 0.01938 & 0.03876 & 0.03802 & 0.03824 & 0.03799\\
+431 & 10 & 8192 & 0.8560 & 0.00815 & 0.0163 & 0.0162 & 0.0164 & 0.0163\\
+983 & 8 & 8192 & 0.7967 & 0.00367 & 0.0294 & 0.0290 & 0.0299 & 0.0298\\
+983 & 12 & 8192 & 0.8002 & 0.00369 & 0.0018 & 0.0018 & 0.0019 & 0.0019\\
+2351 & 10 & 8192 & 0.8387 & 0.00151 & 0.0030 & 0.0030 & -- & --\\
+\bottomrule
+\end{tabular}
+\caption{Finite-time oracle (selected rows).}
+\end{table}
+
+Empirical checks: $191$, $c=6$, $L=8192$: $869/2000=0.4345$ (linear $0.6094$ rejected at $16\sigma$); $431$, $c=6$: $1166/5000=0.2332$ (linear rejected at $-3.96\sigma$); $983$, $c=6$: $4763/41300=0.11533$; $191$, $c=10$: $1502/40000=0.03755$ vs oracle $0.03799$; $191$, $c=8$, $L=256$: $440/80000=0.00550$. At $c=6$ two small effects are added (block boundaries $+0.6$--$0.9\%$; parity $+1.1$--$1.2\%$); then data and oracle agree at $1$--$2\sigma$.
+
+\section{Collision channel and static invariants}
+
+For two independent messages the pair chain gives
+\[
+p_{\rm coll} = 2^{-c}\sum_v \pi_v^2 + O(\varepsilon^2),\qquad
+\frac{p_{\rm coll}}{1/(n2^c)} = n\sum_v \pi_v^2 + O(\varepsilon),
+\]
+where $\pi$ is the stationary distribution of $v\to f_0(v)/f_1(v)$. On $X_0(2)$, $\pi=1/(2n-1)$ on the special vertex and $2/(2n-1)$ elsewhere, so $n\sum\pi^2=n(4n-3)/(2n-1)^2=1.005208$, $1.002315$, $1.001016$ at $p=191$, $431$, $983$. On 10 random 2-out graphs the same ratio is $1.545$--$2.629$. The static predictor
+\[
+\bar p_B = \frac{\sum_{i<j}\pi_i\pi_j p_{ij}}{\sum_{i<j}\pi_i\pi_j},\qquad
+p_{ij}=\tfrac14\sum_{b,b'}[\ f_b(i)=f_{b'}(j)\ ]
+\]
+is accurate to 0.03--0.07\% on 20+10 graphs, with $\mu_V\approx 2\bar p_B$. The general formula $c_{\rm eff}=h/4+(3\bar p_B+\mu_V)/(8q)\approx h/4+5\bar p_B/(8q)$ holds within $0.992$--$1.026$ on the ensemble and reduces to the formula of Section 4.2 on $X_0(2)$.
+
+\section{Generic multi-block envelope}
+
+\textbf{Joux.} 4-collision: 520 blocks at $c=10$ (theory 555.7), 4188 at $c=16$ (4445.8); 8-collision (3 blocks) at $c=10$: $754.2\pm135.0$ (old flush, theory 670.8), $1097.0\pm96.1$ (Feistel; theory 833.6, $\sqrt2$ per post-flush stage).
+
+\textbf{Kelsey--Schneier.} Blocked in canonical v4+te by positional binding: the block index enters the flush, the global step index enters $\mathrm{SHA}(\text{"W"}\|A\|i)$ and $r_i$, and $L$ enters the final hash. On a position-independent MD-like variant the attack passes: 4163 + 8038 = 12201 blocks vs 4183.5.
+
+\textbf{Herding.} Diamond width 2 and 4 works for equal-length messages; variable-length herding is blocked by the same binding.
+
+\textbf{256-bit prime.} Generic output bounds $2^{128}$ (collision) and $2^{256}$ (second preimage); Joux $k\cdot2^{255}$; KS would need $L>2^{262}$ bits; internal state $n\cdot2^c\approx2^{510}$ bounds structural attacks only.
+
+\section{Design of $p$}
+
+In the family $p=4\cdot3^b-1$ the best prime $\le 10000$ is $p=971$ ($n=243$) with oracle $c_{\rm eff}=0.8948$ (formula 0.8951). Primes 311 and 263 give 0.7201/0.7204 against 0.7539 at 191. Shuffled-$X_0(2)$: $c_{\rm eff}$ 0.7539$\to$0.7640 (191), 0.8560$\to$0.8593 (431). Among 306 primes $p\equiv 11\bmod 12\le10000$ all have $\bar p_B n\approx0.5$; best by $qn$: 311 (0.6623), 263 (0.6615), 59, 191. Design criterion: maximize the oracle (static $n\sum\pi^2$ and $\bar p_B$), not only $q_{\rm merge}$.
+
+\section{Negative results, excluded variants, frozen lines}
+
+\textbf{Differential line (closed).} v3, v3+h superseded; v4 introduced the sibling channel; v4+t closed it but had a structural 2/3000 channel at $c=16,20$; v4+te removed it (0/9000 at 983; 0/10000 at 191); v4+te-F removed the boundary channel. FLOW-ARC and PENDULUM-ARC do not improve mixing; COMP-jumps are a density artefact; $w8'$ is excluded (collisions $\times1.42$); v6 is removed; v5 (two-strip accumulator) is an option only.
+
+\textbf{v7 family.} The dual edge as a third branch gives a structural zero-difference channel at $W$-fixed $\Delta_0$ vertices; v7s leaves a residual $W$-cycle; v7fix removes it (0/30000 at $c=20$) and lowers $\lambda$ by 3--7\%, but is at best a speed option. v7-NA (affine accumulator) has an additive LSB channel; v7-NA-odd closes it.
+
+\textbf{Frozen lines.} $\sigma$-CLOCK (v10--v12), ARC-VDF and ARC-KMAC are frozen: the clock schedules reached $\sigma=0$ (v11) or $\sigma=\#\mathrm{bad}\cdot m$ (v12) on five primes, but sequentiality remains a generic assumption; the chain on v4+te has no succinct verifier; and the keyed mode tested equal to the open mode (McNemar $z=0.34$).
+
+\section{Open problems}
+
+(i) A proof of the two scaling laws and of the closed formula.
+(ii) Exact finite-time oracle for $p=2351$.
+(iii) The parity correction at $c=6$.
+(iv) Sequentiality of the clock/VDF line.
+(v) Full cryptanalysis at 256-bit $p$ is out of reach of this note.
+
+\section{Availability}
+
+Code, data and the companion screening note: \url{https://github.com/Ufagep/x02-walk-screening}.
+
+\begin{thebibliography}{9}
+\bibitem{cgl} D.~X. Charles, K.~E. Lauter, E.~Z. Goren. Cryptographic hash functions from expander graphs. J. Cryptology 22 (2009), 93--113; ePrint 2006/021.
+\bibitem{screen} Y. Sandakov. Exotic Walk Constructions on the $X_0(2)$ Isogeny Graph: A Screening of 42 Sponge Variants. ePrint 2026/114635 (submitted).
+\bibitem{stern} B. Sterner. Commitment schemes from supersingular elliptic curve isogeny graphs. ePrint 2021/1031.
+\bibitem{failing} J. Booher, R. Bowden, J. Doliskani et al. Failing to hash into supersingular isogeny graphs. The Computer Journal, 2024; arXiv:2205.00135.
+\bibitem{joux} A. Joux. Multicollisions in iterated hash functions. CRYPTO 2004.
+\bibitem{ks} J. Kelsey, B. Schneier. Second preimages on $n$-bit hash functions for much less than $2^n$ work. EUROCRYPT 2005.
+\end{thebibliography}
+
+\end{document}
