@@ -4,7 +4,7 @@ Companion repository for the note *"ARC Sponge: a Walk-Based Sponge Construction
 
 ## Files
 
-- `arc-sponge.pdf` — the note (PDF, printed from `arc-sponge.html`)
+- `arc-sponge.pdf` — the note (PDF; in the release archive and attached to the ePrint submission; generated from `arc-sponge.html`)
 - `arc-sponge.html` — HTML print source
 - `arc-sponge.tex` — LaTeX source
 - `COMMENTS-42.md` — follow-up comments and updated verdicts for the 42 screened variants (addendum to the screening note)
