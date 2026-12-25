@@ -1,6 +1,10 @@
 # ARC Sponge — a walk-based sponge construction on the X0(2) isogeny graph
 
-Companion repository for the note *"ARC Sponge: a Walk-Based Sponge Construction on the X0(2) Isogeny Graph"* (Yuri Sandakov, 2026; ePrint submitted).
+Companion repository for the note *"ARC Sponge: a Walk-Based Sponge Construction on the X0(2) Isogeny Graph"* (Yuri Sandakov, 2026).
+
+## Status
+
+The screening note was submitted to the Cryptology ePrint Archive as submission 2026/114635 and was **rejected on 25 December 2026** (editor's note: "Unclear or insufficient contribution to the field of cryptology"). It is therefore not an ePrint publication; this repository remains the public record of the screening note and the follow-up comments.
 
 ## Files
 
