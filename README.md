@@ -7,6 +7,8 @@ Companion repository for the note *"ARC Sponge: a Walk-Based Sponge Construction
 - `arc-sponge.pdf` — the note (PDF; in the release archive and attached to the ePrint submission; generated from `arc-sponge.html`)
 - `arc-sponge.html` — HTML print source
 - `arc-sponge.tex` — LaTeX source
+- `frozen-lines.md` — full data on the frozen lines: σ-CLOCK (v10–v12), ARC-VDF, ARC-KMAC
+- `frozen-lines.pdf`, `frozen-lines.html` — the same data note as PDF/HTML
 - `COMMENTS-42.md` — follow-up comments and updated verdicts for the 42 screened variants (addendum to the screening note)
 - `novelty42.py`, `stability.py`, `refine20.py`, `x02.py`, `isogen_hc.py`, `cardano_roots.py` — reference code of the screening note (`novelty42.py` implements the 42 variants)
 - `novelty42.txt`, `stability.txt`, `refine20.txt` — raw outputs of the screening
