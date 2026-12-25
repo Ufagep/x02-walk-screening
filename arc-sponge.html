@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ARC Sponge: a Walk-Based Sponge Construction on the X0(2) Isogeny Graph</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm 22mm 20mm; }
+  body { font-family: "Computer Modern", "Latin Modern Roman", Georgia, "Times New Roman", serif; font-size: 10.5pt; line-height: 1.42; color: #111; }
+  h1.title { font-size: 17pt; text-align: center; margin: 0 0 6pt 0; }
+  .author { text-align: center; font-size: 11.5pt; margin: 0; }
+  .affil { text-align: center; font-size: 10pt; margin: 2pt 0; }
+  .email { text-align: center; font-size: 10pt; margin: 0 0 16pt 0; font-family: monospace; }
+  .abstract { margin: 0 14pt 14pt 14pt; font-size: 10pt; }
+  .abstract .hd { font-weight: bold; }
+  h2 { font-size: 12pt; margin: 16pt 0 6pt 0; }
+  h3 { font-size: 10.5pt; margin: 12pt 0 4pt 0; font-style: italic; }
+  p { margin: 4pt 0; text-align: justify; }
+  .eq { text-align: center; margin: 8pt 0; font-style: italic; }
+  table { border-collapse: collapse; margin: 8pt auto; font-size: 8.6pt; }
+  th, td { padding: 2pt 5pt; }
+  th { border-top: 1.2px solid #000; border-bottom: 0.8px solid #000; }
+  tr.last td { border-bottom: 1.2px solid #000; }
+  td.c, th.c { text-align: center; }
+  caption { caption-side: top; font-size: 9pt; margin-bottom: 4pt; }
+  .small { font-size: 8.6pt; }
+  .refs { font-size: 9.2pt; }
+  .refs p { margin: 3pt 0; text-align: left; padding-left: 18pt; text-indent: -18pt; }
+  code { font-family: Consolas, monospace; font-size: 9pt; }
+  a { color: #1a4d8f; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<h1 class="title">ARC Sponge: a Walk-Based Sponge Construction<br>on the X<sub>0</sub>(2) Isogeny Graph</h1>
+<div class="author">Yuri Sandakov</div>
+<div class="affil">Unaffiliated</div>
+<div class="email">ufagep@yandex.ru</div>
+
+<div class="abstract"><span class="hd">Abstract.</span>
+We describe the ARC sponge (arc-chain sponge), a sponge construction whose state is a pair <i>(v, A)</i> of a vertex <i>v</i> of the graph <i>X<sub>0</sub>(2)</i> of 2-isogenies and a <i>c</i>-bit accumulator <i>A</i>. Every step absorbs two message bits: one chooses the next forward 2-isogeny (masked by a pseudorandom bit derived from <i>A</i>), the other conditionally XORs an edge-dependent tag into <i>A</i>; block boundaries are handled by a flush, either the original hash-based flush or its bijective Feistel variant (v4+te-F). We report the analytic framework built for small instances (<i>p</i> = 191, 431, 983, 1019, 2351): a spectral oracle for the differential (zero-difference) channel with the closed formula <i>c</i><sub>eff</sub> = <i>h</i>/4 + 5/(16 <i>q</i><sub>merge</sub> <i>n</i>); a finite-time absorption oracle &epsilon;(<i>L</i>,&nbsp;<i>c</i>) with saturation 1&minus;<i>e</i><sup>&minus;<i>x</i></sup>; a collision oracle <i>p</i><sub>coll</sub> = 2<sup>&minus;<i>c</i></sup>&Sigma;<sub>v</sub>&pi;<sub>v</sub><sup>2</sup> + <i>O</i>(&epsilon;<sup>2</sup>) and static predictors for 2-out graphs; the generic multi-block envelope (Joux, Kelsey&ndash;Schneier, herding); and a design criterion for <i>p</i>. Negative results and frozen lines (clock schedules, VDF and keyed variants) are listed explicitly. This is a research prototype, not production cryptography.
+</div>
+
+<h2>1. Introduction</h2>
+<p>Hashing with walks on graphs of isogenies of supersingular elliptic curves goes back to Charles, Goren and Lauter (CGL) [cgl]. In a companion note [screen] we screened 42 walk/sponge constructions on the graph parametrised by the modular curve <i>X<sub>0</sub>(2)</i>. The present note develops the most structured of these ideas, the forward-arc chain with a capacity (ARC sponge), into a definite construction with an analysis built around two channels: differential (zero-difference) collisions and birthday collisions.</p>
+<p><b>Contributions.</b> (i) Definition of the ARC sponge (Section 3): canonical step v4+te, block mode with flush, and the bijective Feistel flush v4+te-F. (ii) Spectral and finite-time oracles for the differential channel, with the closed formula for the effective capacity fraction (Section 4). (iii) Collision oracle and static predictors (Section 5). (iv) Generic multi-block envelope (Section 6) and the design of <i>p</i> (Section 7). (v) An explicit list of negative results, excluded variants and frozen lines (Section 8).</p>
+
+<h2>2. The X<sub>0</sub>(2) graph and notation</h2>
+<p>For a prime <i>p</i> we work with the graph whose vertices are <i>t</i>-values (the Hauptmodul of <i>X<sub>0</sub>(2)</i>). From a state <i>t</i> the three 2-isogeny successors are <i>t</i><sub>1</sub> = 4096/<i>t</i> and the roots <i>u</i>, <i>v</i> of <i>Z</i><sup>2</sup> &minus; <i>t</i>(<i>t</i>+48)<i>Z</i> &minus; 4096<i>t</i> = 0. Two of them form the forward pair <i>f</i><sub>0</sub>(<i>t</i>), <i>f</i><sub>1</sub>(<i>t</i>) (ordered canonically); the remaining one is the dual edge <i>W</i>(<i>t</i>) = 4096/<i>t</i>. A vertex with <i>f</i><sub>0</sub>(<i>t</i>) = <i>f</i><sub>1</sub>(<i>t</i>) is called a &Delta;=0 vertex; there are exactly two such vertices for every prime considered (at <i>p</i>=191: <i>t</i>=127 and <i>t</i>=175). We write <i>n</i> for the number of vertices of the component and <i>N</i> for the number of vertices of the full graph; for the primes used below <i>n</i> = 48, 108, 246, 255, 588 for <i>p</i> = 191, 431, 983, 1019, 2351 (<i>n</i> = (<i>p</i>+1)/4 in all these cases). All numeric results are for these toy graphs.</p>
+
+<h2>3. The ARC sponge</h2>
+
+<h3>3.1. State and step</h3>
+<p>The state is a triple (<i>v</i>, <i>A</i>, <i>i</i>): a vertex <i>v</i>, a <i>c</i>-bit accumulator <i>A</i> and a step counter <i>i</i>. The message is consumed in pairs (<i>m</i><sub>2<i>i</i></sub>, <i>m</i><sub>2<i>i</i>+1</sub>); an odd-length message is padded by one zero bit. All tags are domain-separated <code>trunc_c SHA-256</code> values followed by <code>or 1</code> (so that no tag is zero):</p>
+<p class="eq">&kappa;(<i>v</i>) = trunc<sub><i>c</i></sub> SHA("K"&#8214;code[<i>v</i>]) or 1, &nbsp; <i>e</i>(<i>v</i>,<i>b</i>) = trunc<sub><i>c</i></sub> SHA("E"&#8214;code[<i>v</i>]&#8214;<i>b</i>) or 1, &nbsp; <i>r<sub>i</sub></i> = trunc<sub><i>c</i></sub> SHA("R"&#8214;<i>i</i>),</p>
+<p>and &kappa;, <i>e</i>, <i>h</i><sub>1</sub>, <i>h</i><sub>2</sub> are precomputed per vertex (the vertex tags &kappa;, <i>h</i><sub>1</sub>, <i>h</i><sub>2</sub> and the 2<i>n</i> edge tags <i>e</i>).</p>
+
+<h3>3.2. Canonical variant v4+te</h3>
+<p>Step <i>i</i> (two message bits):</p>
+<p>1. <i>w</i><sub>1</sub>, <i>w</i><sub>2</sub> &larr; two low bits of SHA("W"&#8214;<i>A</i>&#8214;<i>i</i>); &nbsp; <i>b</i><sub>1</sub> = <i>m</i><sub>2<i>i</i></sub> &oplus; <i>w</i><sub>1</sub>, &nbsp; <i>b</i><sub>2</sub> = <i>m</i><sub>2<i>i</i>+1</sub> &oplus; <i>w</i><sub>2</sub>.<br>
+2. If <i>f</i><sub>0</sub>(<i>v</i>) &ne; <i>f</i><sub>1</sub>(<i>v</i>): set <i>v</i> &larr; <i>f</i><sub><i>b</i><sub>1</sub></sub>(<i>v</i>) and <i>A</i> &larr; <i>A</i> &oplus; &kappa;(<i>v</i>); if in addition <i>b</i><sub>2</sub> = 1, then <i>A</i> &larr; <i>A</i> &oplus; <i>e</i>(<i>v</i><sub>old</sub>, <i>b</i><sub>1</sub>) &oplus; <i>r<sub>i</sub></i>.<br>
+3. If <i>f</i><sub>0</sub>(<i>v</i>) = <i>f</i><sub>1</sub>(<i>v</i>) (&Delta;=0 vertex): set <i>v</i> &larr; <i>f</i><sub>0</sub>(<i>v</i>), <i>A</i> &larr; <i>A</i> &oplus; &kappa;(<i>v</i>) &oplus; [<i>b</i><sub>1</sub>](<i>h</i><sub>1</sub>(<i>v</i><sub>old</sub>) &oplus; <i>r<sub>i</sub></i>) &oplus; [<i>b</i><sub>2</sub>](<i>h</i><sub>2</sub>(<i>v</i><sub>old</sub>) &oplus; <i>r<sub>i</sub></i>).</p>
+<p>Here [<i>b</i>]<i>X</i> means <i>X</i> if <i>b</i>=1 and 0 otherwise. The distinguishing feature of v4+te against its predecessor v4+t is the edge tag <i>e</i>(<i>v</i><sub>old</sub>, <i>b</i><sub>1</sub>) used when <i>b</i><sub>2</sub>=1 on a branching vertex: it replaces the sibling tag &kappa;(sib) and removes the sibling-coalescence channel.</p>
+
+<h3>3.3. Block mode, flush, squeeze</h3>
+<p>Messages are processed in blocks of 256 bits (128 step pairs). At every block boundary the accumulator is flushed: <i>A</i> &larr; trunc<sub><i>c</i></sub> SHA("B"&#8214;<i>A</i>&#8214;code[<i>v</i>]&#8214;blk). The digest is squeezed from the pre-flush value <i>A</i><sub>pre</sub>: <i>O</i> = SHA-256("S"&#8214;<i>A</i><sub>pre</sub>&#8214;code[<i>v</i>]&#8214;blk&#8214;<i>L</i>&#8214;0). Including the block index, the final vertex code and the message length <i>L</i> in the final hash is essential: it is what blocks the Kelsey&ndash;Schneier second-preimage attack (Section 6).</p>
+
+<h3>3.4. Feistel flush v4+te-F</h3>
+<p>The hash-based flush truncates <i>c</i> bits and loses one bit of post-flush capacity; on block boundaries it also opens a small differential channel. In v4+te-F the flush is replaced by a bijection on <i>c</i> bits: with <i>A</i> = (<i>L</i>, <i>R</i>) split into two halves, one Feistel round is applied, (<i>L</i>&prime;, <i>R</i>&prime;) = (<i>R</i>, <i>L</i> &oplus; trunc<sub>&lceil;<i>c</i>/2&rceil;</sub> SHA("BF"&#8214;<i>R</i>&#8214;code[<i>v</i><sub>old</sub>]&#8214;blk)); the inverse round is immediate. This restores the exact post-flush capacity <i>n</i>&middot;2<sup><i>c</i></sup>, removes the boundary channel (0.00% in the oracle) and costs about +0.8% of a block. v4+te-F is the recommended block mode; v4+te is the canonical single-block definition.</p>
+
+<h2>4. Differential channel: spectral and finite-time oracles</h2>
+
+<h3>4.1. The pair chain H/V/B</h3>
+<p>Consider two messages that agree up to some step and differ in one bit afterwards. As long as the accumulators have not separated, the pair of vertices (<i>v</i><sub>1</sub>, <i>v</i><sub>2</sub>) evolves as a Markov chain on unordered vertex pairs with three classes: H = {<i>A</i><sub>1</sub>=<i>A</i><sub>2</sub>, <i>v</i><sub>1</sub>&ne;<i>v</i><sub>2</sub>}, B = {<i>A</i><sub>1</sub>&ne;<i>A</i><sub>2</sub>, <i>v</i><sub>1</sub>&ne;<i>v</i><sub>2</sub>}, V = {<i>v</i><sub>1</sub>=<i>v</i><sub>2</sub>, <i>A</i><sub>1</sub>&ne;<i>A</i><sub>2</sub>}. Absorption (a zero-difference event) occurs when the full states coincide. With <i>&epsilon;</i> = 2<sup>&minus;<i>c</i></sup> the hazard is &lambda;<sub><i>X</i></sub> = <i>&epsilon;</i>&middot;<i>&mu;</i><sub><i>X</i></sub>&middot;<i>c</i><sub><i>X</i></sub> on each class. The chain is built on <i>M</i> = <i>n</i><sup>2</sup> unordered-pair/class states; its quasi-stationary distribution and hazard &lambda; are found by power iteration (a spectral oracle, seconds to minutes per <i>p</i>).</p>
+
+<h3>4.2. Spectral oracle and the closed formula</h3>
+<p>At <i>c</i> = 10 the oracle gives the following values of <i>c</i><sub>eff</sub> = &lambda;/(2 <i>q</i><sub>merge</sub>) (with <i>q</i><sub>merge</sub> the one-step probability that two random forward walks merge):</p>
+
+<table>
+<caption>Table 1. Spectral oracle at <i>c</i>=10 and the closed formula <i>c</i><sub>eff</sub> = <i>h</i>/4 + 5/(16 <i>q</i><sub>merge</sub> <i>n</i>); <i>h</i> = 2&lambda;<sub>H</sub>/<i>q</i><sub>merge</sub>.</caption>
+<tr><th class="c"><i>p</i></th><th class="c"><i>n</i></th><th class="c"><i>q</i><sub>merge</sub>&middot;<i>n</i></th><th class="c"><i>h</i><sub>meas</sub></th><th class="c"><i>c</i><sub>eff</sub> oracle</th><th class="c">closed formula</th></tr>
+<tr><td class="c">191</td><td class="c">48</td><td class="c">0.6170</td><td class="c">0.9818</td><td class="c">0.7539</td><td class="c">0.7519</td></tr>
+<tr><td class="c">431</td><td class="c">108</td><td class="c">0.5140</td><td class="c">0.9900</td><td class="c">0.8560</td><td class="c">0.8555</td></tr>
+<tr><td class="c">983</td><td class="c">246</td><td class="c">0.5673</td><td class="c">0.9954</td><td class="c">0.7995</td><td class="c">0.7997</td></tr>
+<tr><td class="c">1019</td><td class="c">255</td><td class="c">0.5787</td><td class="c">0.9956</td><td class="c">0.7887</td><td class="c">0.7889</td></tr>
+<tr class="last"><td class="c">2351</td><td class="c">588</td><td class="c">0.5298</td><td class="c">0.9974</td><td class="c">0.8387</td><td class="c">0.8392</td></tr>
+</table>
+
+<p>The formula agrees with the oracle to &le;0.3% at all five primes. Its two ingredients are the scaling laws <i>&mu;</i><sub><i>V</i></sub>&middot;<i>n</i> &asymp; 1 (observed 0.9747&ndash;1.0035) and <i>p&#772;</i><sub><i>B</i></sub>&middot;<i>n</i> &asymp; 1/2 (observed 0.4988&ndash;0.5000), together with <i>h</i> &asymp; 0.98&ndash;1.00. In the leading order the rate of zero-difference events per message bit is</p>
+<p class="eq">rate &asymp; 0.81 &middot; (<i>L</i>/2) &middot; <i>q</i><sub>merge</sub>(<i>p</i>) &middot; 2<sup>&minus;<i>c</i></sup> &nbsp; (<i>c</i> &ge; 6),</p>
+<p>the factor 0.81 being the empirical correction (pooled over the five primes: 1093/1342.68 = &times;0.814, <i>z</i> = &minus;6.81).</p>
+
+<h3>4.3. Finite-time oracle and saturation</h3>
+<p>After the single-bit flip the pair starts in V or B, not in the quasi-stationary distribution. The sub-stochastic recursion <i>w</i><sub><i>t</i>+1</sub> = <i>w</i><sub><i>t</i></sub><i>Q</i> with absorbing mass gives a finite-time absorption probability &epsilon;(<i>T</i>) = 1 &minus; &Sigma;<i>w</i><sub><i>T</i></sub>; averaging over a uniformly chosen flip position gives &epsilon;<sub>avg</sub>. The linear model <i>x</i> = (<i>L</i>/4)&lambda;2<sup>&minus;<i>c</i></sup> is replaced by the saturating form 1&minus;<i>e</i><sup>&minus;<i>x</i></sup>, and the empirical protocol with a uniformly chosen flip bit measures &epsilon;<sub>avg</sub>.</p>
+
+<table>
+<caption>Table 2. Finite-time oracle (selected rows). &epsilon;<sub><i>T</i></sub> is at <i>T</i>=<i>L</i>/4; <i>x</i><sub>lin</sub>=(<i>L</i>/4)&lambda;2<sup>&minus;<i>c</i></sup>.</caption>
+<tr><th class="c"><i>p</i></th><th class="c"><i>c</i></th><th class="c"><i>L</i></th><th class="c"><i>c</i><sub>eff</sub></th><th class="c"><i>&lambda;</i></th><th class="c"><i>x</i><sub>lin</sub></th><th class="c">1&minus;<i>e</i><sup>&minus;<i>x</i></sup></th><th class="c">&epsilon;<sub><i>T</i></sub></th><th class="c">&epsilon;<sub>avg</sub></th></tr>
+<tr><td class="c">191</td><td class="c">6</td><td class="c">8192</td><td class="c">0.7407</td><td class="c">0.01904</td><td class="c">0.6094</td><td class="c">0.4563</td><td class="c">0.4583</td><td class="c">0.4241</td></tr>
+<tr><td class="c">983</td><td class="c">6</td><td class="c">8192</td><td class="c">0.7856</td><td class="c">0.00362</td><td class="c">0.1160</td><td class="c">0.1095</td><td class="c">0.1129</td><td class="c">0.1109</td></tr>
+<tr><td class="c">191</td><td class="c">8</td><td class="c">256</td><td class="c">0.7512</td><td class="c">0.01931</td><td class="c">0.00483</td><td class="c">0.00482</td><td class="c">0.00572</td><td class="c">0.00566</td></tr>
+<tr><td class="c">191</td><td class="c">10</td><td class="c">8192</td><td class="c">0.7539</td><td class="c">0.01938</td><td class="c">0.03876</td><td class="c">0.03802</td><td class="c">0.03824</td><td class="c">0.03799</td></tr>
+<tr><td class="c">431</td><td class="c">10</td><td class="c">8192</td><td class="c">0.8560</td><td class="c">0.00815</td><td class="c">0.0163</td><td class="c">0.0162</td><td class="c">0.0164</td><td class="c">0.0163</td></tr>
+<tr><td class="c">983</td><td class="c">8</td><td class="c">8192</td><td class="c">0.7967</td><td class="c">0.00367</td><td class="c">0.0294</td><td class="c">0.0290</td><td class="c">0.0299</td><td class="c">0.0298</td></tr>
+<tr><td class="c">983</td><td class="c">12</td><td class="c">8192</td><td class="c">0.8002</td><td class="c">0.00369</td><td class="c">0.0018</td><td class="c">0.0018</td><td class="c">0.0019</td><td class="c">0.0019</td></tr>
+<tr class="last"><td class="c">2351</td><td class="c">10</td><td class="c">8192</td><td class="c">0.8387</td><td class="c">0.00151</td><td class="c">0.0030</td><td class="c">0.0030</td><td class="c">&mdash;</td><td class="c">&mdash;</td></tr>
+</table>
+
+<h3>4.4. Empirical checks</h3>
+<table>
+<caption>Table 3. Zero-difference empirics for v4+te (with batch corrections where c=6: gen-oracle + old-block bounds + parity).</caption>
+<tr><th class="c">(<i>p</i>, <i>c</i>, <i>L</i>)</th><th class="c"><i>R</i></th><th class="c">measured</th><th class="c">oracle / linear</th><th>comment</th></tr>
+<tr><td class="c">191, 6, 8192</td><td class="c">2000</td><td class="c">869/2000 = 0.4345</td><td class="c">0.4241 / 0.6094</td><td>linear rejected at 16&sigma;</td></tr>
+<tr><td class="c">431, 6, 8192</td><td class="c">5000</td><td class="c">1166/5000 = 0.2332</td><td class="c">0.2215 / 0.2577</td><td>linear rejected at &minus;3.96&sigma;</td></tr>
+<tr><td class="c">983, 6, 8192</td><td class="c">41300</td><td class="c">4763/41300 = 0.11533</td><td class="c">0.1109&ndash;0.1129 / 0.1160</td><td>pooled; near saturated form</td></tr>
+<tr><td class="c">191, 10, 8192</td><td class="c">40000</td><td class="c">1502/40000 = 0.03755</td><td class="c">0.03799 / 0.03876</td><td>remaining 2&ndash;3% removed</td></tr>
+<tr class="last"><td class="c">191, 8, 256</td><td class="c">80000</td><td class="c">440/80000 = 0.00550</td><td class="c">0.00566 / 0.00483</td><td>start-up V/B effect</td></tr>
+</table>
+<p>For c=6 the numbers also include two small effects omitted from the pure chain: the old block boundaries (+0.6&ndash;0.9%) and exact collision probabilities of truncated tags (1/(2<sup>c</sup>&minus;1) instead of 2<sup>&minus;c</sup> on B/V; +1.1&ndash;1.2% to &lambda;). With these corrections the empirical data and the oracle agree at the level of 1&ndash;2&sigma;.</p>
+
+<h2>5. Collision channel and static invariants</h2>
+<p>For two independent messages the pair chain (states E, V, H, B; <i>M</i> = <i>n</i><sup>2</sup>+<i>n</i>) gives the birthday collision probability</p>
+<p class="eq"><i>p</i><sub>coll</sub> = 2<sup>&minus;<i>c</i></sup> &Sigma;<sub>v</sub> &pi;<sub>v</sub><sup>2</sup> + <i>O</i>(&epsilon;<sup>2</sup>), &nbsp;&nbsp; <i>p</i><sub>coll</sub> / (1/(<i>n</i> 2<sup><i>c</i></sup>)) = <i>n</i> &Sigma;<sub>v</sub> &pi;<sub>v</sub><sup>2</sup> + <i>O</i>(&epsilon;),</p>
+<p>where &pi; is the stationary distribution of the one-step walk <i>v</i> &rarr; <i>f</i><sub>0</sub>(<i>v</i>)/<i>f</i><sub>1</sub>(<i>v</i>). On X<sub>0</sub>(2) &pi; = 1/(2<i>n</i>&minus;1) on the special vertex and 2/(2<i>n</i>&minus;1) elsewhere, so <i>n</i>&Sigma;&pi;<sup>2</sup> = <i>n</i>(4<i>n</i>&minus;3)/(2<i>n</i>&minus;1)<sup>2</sup> = 1.005208, 1.002315, 1.001016 at <i>p</i> = 191, 431, 983. On 10 random 2-out graphs the same ratio is 1.545&ndash;2.629: the advantage of X<sub>0</sub>(2) comes from its nearly uniform &pi;. The collision oracle reproduces these numbers to 10<sup>&minus;14</sup>.</p>
+<p>For the B channel the quasi-stationary pair distribution gives the static predictor</p>
+<p class="eq"><i>p&#772;</i><sub><i>B</i></sub> = &Sigma;<sub><i>i</i>&lt;<i>j</i></sub> &pi;<sub><i>i</i></sub>&pi;<sub><i>j</i></sub> <i>p</i><sub><i>ij</i></sub> / &Sigma;<sub><i>i</i>&lt;<i>j</i></sub> &pi;<sub><i>i</i></sub>&pi;<sub><i>j</i></sub>, &nbsp;&nbsp; <i>p</i><sub><i>ij</i></sub> = (1/4) &Sigma;<sub><i>b</i>,<i>b</i>&prime;</sub> [<i>f<sub>b</i></sub>(<i>i</i>) = <i>f</i><sub><i>b</i>&prime;</sub>(<i>j</i>)],</p>
+<p>accurate to 0.03&ndash;0.07% on 20+10 random 2-out graphs, with &mu;<sub><i>V</i></sub> &asymp; 2 <i>p&#772;</i><sub><i>B</i></sub>. The general formula <i>c</i><sub>eff</sub> = <i>h</i>/4 + (3<i>p&#772;</i><sub><i>B</i></sub>+&mu;<sub><i>V</i></sub>)/(8<i>q</i>) &asymp; <i>h</i>/4 + 5<i>p&#772;</i><sub><i>B</i></sub>/(8<i>q</i>) holds within 0.992&ndash;1.026 on the whole ensemble; on X<sub>0</sub>(2) it becomes the formula of Section 4.2. All three formulas follow from one perturbation argument in &epsilon;: the pair walks are products of two independent walks with stationary &pi;, plus the flow balance &frac12;&mu;<sub><i>V</i></sub> &asymp; <i>p&#772;</i><sub><i>B</i></sub>.</p>
+
+<h2>6. Generic multi-block envelope</h2>
+<p><b>Joux multicollisions.</b> On the block-level construction a Joux 4-collision costs 520 blocks at <i>c</i>=10 (theory 555.7) and 4188 blocks at <i>c</i>=16 (theory 4445.8); an 8-collision (3 blocks) at <i>c</i>=10 costs 754.2&plusmn;135.0 blocks with the old flush (theory 670.8) and 1097.0&plusmn;96.1 with the Feistel flush (theory 833.6, the &radic;2 factor per post-flush stage).</p>
+<p><b>Kelsey&ndash;Schneier.</b> In the canonical v4+te the attack is blocked by positional binding: the block index enters the flush, the global step index enters SHA("W"&#8214;<i>A</i>&#8214;<i>i</i>) and <i>r<sub>i</sub></i>, and the message length enters the final hash. On a position-independent MD-like variant built for comparison the attack passes: expandable message 4163 blocks + bridge 8038 trials = 12201 blocks versus 4183.5 in theory. Herding-diamond of width 2 and 4 was demonstrated for equal-length messages; variable-length herding is blocked by the same binding.</p>
+<p><b>Bounds for a 256-bit prime.</b> The generic output bounds are 2<sup>128</sup> (collision) and 2<sup>256</sup> (second preimage); Joux costs <i>k</i>&middot;2<sup>255</sup>; the KS attack would require <i>L</i> &gt; 2<sup>262</sup> bits; herding is of the same order. The internal state size <i>n</i>&middot;2<sup><i>c</i></sup> &asymp; 2<sup>510</sup> for <i>n</i> &asymp; 2<sup>254</sup>, <i>c</i>=256, bounds structural attacks only.</p>
+
+<h2>7. Design of <i>p</i></h2>
+<p>The static predictors select primes. In the family <i>p</i> = 4&middot;3<sup><i>b</i></sup>&minus;1 the best prime &le; 10000 is <i>p</i> = 971 (<i>n</i>=243) with oracle <i>c</i><sub>eff</sub> = 0.8948 (formula 0.8951), almost twice the 191 value. Primes <i>p</i>=311 and 263 give <i>c</i><sub>eff</sub> 0.7201/0.7204 against 0.7539 at 191. Shuffling the graph edges (shuffled-X<sub>0</sub>(2)) changes little: <i>c</i><sub>eff</sub> 0.7539&rarr;0.7640 (191), 0.8560&rarr;0.8593 (431); <i>n</i>&Sigma;&pi;<sup>2</sup> 1.004&ndash;1.028. Among 306 primes <i>p</i> &equiv; 11 mod 12 below 10000 all have <i>p&#772;</i><sub><i>B</i></sub>&middot;<i>n</i> &asymp; 0.5; the best by <i>q</i>&middot;<i>n</i> are <i>p</i> = 311 (0.6623), 263 (0.6615), 59, 191. The design criterion is: maximize the oracle (or, cheaply, the static <i>n</i>&Sigma;&pi;<sup>2</sup> and <i>p&#772;</i><sub><i>B</i></sub>), not only <i>q</i><sub>merge</sub>.</p>
+
+<h2>8. Negative results, excluded variants, frozen lines</h2>
+<p><b>Differential line (closed).</b> v3 (&#954;-code) and v3+h were superseded; v4 introduced the sibling channel (7&ndash;9/3000 at 191); v4+t closed it by the per-step tag <i>r<sub>i</sub></i> but had a structural 2/3000 channel at <i>c</i>=16 and 20; v4+te removed it (0/9000 at 983, <i>c</i>=16 and 20; 0/10000 at 191, <i>L</i>=256); v4+te-F removed the boundary channel. Negative: FLOW-ARC (Sinkhorn balancing) and PENDULUM-ARC (<i>W</i>&middot;<i>P<sub>A</sub></i>) do not improve mixing; COMP-jumps (4.3, 5.10 of the screening) are a density artefact and not candidates; <i>w</i>8&prime; is excluded (collisions &times;1.42); v6 is removed; v5 (two-strip accumulator, capacity <i>n</i>&middot;2<sup>2<i>c</i></sup>) remains an option only.</p>
+<p><b>v7, v7s, v7fix, v7-NA, v7-NA-odd.</b> Using the dual edge <i>W</i>(<i>t</i>)=4096/<i>t</i> as a third branch of a 2-bit step gives a structural zero-difference channel at the <i>W</i>-fixed &Delta;<sub>0</sub> vertices (26&ndash;34/3000); a branch-dependent tag v7s leaves a residual <i>W</i>-cycle; v7fix (<i>A</i>&nbsp;^=&nbsp;<i>r<sub>i</sub></i> on <i>b</i><sub>1</sub>=1) removes it (0/30000 at <i>c</i>=20) and lowers &lambda; by 3&ndash;7%, but is at best a speed option. The affine accumulator v7-NA (<i>A</i>&prime;=<i>u<sub>i</sub>A</i>+&tau; mod 2<sup><i>c</i></sup>) has an additive LSB channel; v7-NA-odd (additions forced odd) closes it.</p>
+<p><b>Frozen lines.</b> &sigma;-CLOCK (v10&ndash;v12), ARC-VDF and ARC-KMAC are frozen: the clock schedules reached &sigma;=0 (v11) or &sigma;=#bad&middot;<i>m</i> (v12) on five primes, but sequentiality remains a generic assumption; the chain on v4+te has no succinct verifier; and the keyed mode tested equal to the open mode (McNemar <i>z</i>=0.34). None of the three contributes to the sponge claims.</p>
+
+<h2>9. Open problems</h2>
+<p>(i) A proof of the two scaling laws and of the closed formula (currently empirical on five primes and twenty random graphs). (ii) Exact finite-time oracle for <i>p</i>=2351 (recursion estimated at &asymp;1600 s). (iii) The parity correction at <i>c</i>=6 (exact chain in (v, &Delta;A)). (iv) Sequentiality of the clock/VDF line. (v) Full cryptanalysis at 256-bit <i>p</i> is out of reach of this note.</p>
+
+<h2>10. Availability</h2>
+<p>Code, data and the companion screening note are available at <a href="https://github.com/Ufagep/x02-walk-screening">https://github.com/Ufagep/x02-walk-screening</a>.</p>
+
+<h2>References</h2>
+<div class="refs">
+<p>[cgl] D.&nbsp;X. Charles, K.&nbsp;E. Lauter, E.&nbsp;Z. Goren. Cryptographic hash functions from expander graphs. J. Cryptology 22 (2009), 93&ndash;113; ePrint 2006/021.</p>
+<p>[screen] Y. Sandakov. Exotic Walk Constructions on the X<sub>0</sub>(2) Isogeny Graph: A Screening of 42 Sponge Variants. ePrint 2026/114635 (submitted).</p>
+<p>[stern] B. Sterner. Commitment schemes from supersingular elliptic curve isogeny graphs. ePrint 2021/1031.</p>
+<p>[failing] J. Booher, R. Bowden, J. Doliskani et al. Failing to hash into supersingular isogeny graphs. The Computer Journal, 2024; arXiv:2205.00135.</p>
+<p>[joux] A. Joux. Multicollisions in iterated hash functions. CRYPTO 2004.</p>
+<p>[ks] J. Kelsey, B. Schneier. Second preimages on n-bit hash functions for much less than 2<sup>n</sup> work. EUROCRYPT 2005.</p>
+</div>
+
+</body>
+</html>
