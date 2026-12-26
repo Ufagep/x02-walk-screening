@@ -2,34 +2,37 @@
 
 Companion repository for the note *"ARC Sponge: a Walk-Based Sponge Construction on the X0(2) Isogeny Graph"* (Yuri Sandakov, 2026).
 
-## Current version: v2 (25 December 2026)
+## Current version: v3 (26 December 2026)
 
-The current preprint is `arc-sponge.pdf` (12 pages, v2). It supersedes the earlier ARC Sponge note and incorporates the revised statistical evaluation, formal definitions and hypotheses, the Feistel-bijection lemma, and a full negative-results appendix with compact pseudocode for all 42 screening records (Appendix B, Table 6).
+The current preprint is `arc-sponge.pdf` (16 pages, v3), also available as `arc-sponge-v3.pdf`. It supersedes v2 and incorporates the exact tagged QSD chain for p=431 c=6, protocol-exact phase averages, exact finite-time recursion for p=2351, the S3 identity with archival verification, Theorem 1, Proposition S3, Lemma L-Sym, conditional Theorem 2, and the split H-X0 hypotheses.
 
-Changes in v2:
+### Changes in v3
 
-- one focused construction (ARC sponge v4+te and its Feistel flush v4+te-F) with self-contained definitions and pseudocode;
-- ten zero-difference tests with exact binomial p-values, Wilson 95% intervals, Holm/Bonferroni correction and Stouffer combination;
-- a forward-only A-chain mixing baseline (CGL-style), a train/holdout protocol for the four survivors, and Feistel/collision checks;
-- explicit Hypotheses H1, Conjecture 1, Definition 1, Lemma 1, Remark 1 and Heuristic 1, separating provable statements from empirical or heuristic claims;
-- Appendix A (Table 5) with the 42 screening records and Appendix B (Table 6) with compact operational definitions for all records.
+- exact tagged QSD chain at p = 431, c = 6: lambda/eps = 0.008162158 (+1.356% to gen, +0.917% to baseline), channels H/B/V = 29.51/41.79/28.70%;
+- corrected closed-form capacity fraction `c_eff = c_1 = h_0/4 + 5*S_2/(16*q)` with `h_0 = (1 - 1/(2C))(1 - 1/(2n-1)^2)`, residual +0.115...+0.127% against the QSD oracle at c=10 on five primes;
+- protocol-exact eps_avg tables (phase average with the S[0]=1 convention fixed), exact 2351 finite-time recursion (eps_avg=0.00326160, 20.16 s), exact collision check at 191 (ratio 0.998683);
+- updated statistics: minimum Holm-adjusted p=0.2735/0.274, Stouffer Z=0.7457, p=0.4559; all ten tests still agree with the oracle;
+- theoretical block: Theorem 1 (statics of X0(2)), Proposition S3 (C=1+2A=2n/3-1-2B_al), Lemma L-Sym, conditional Theorem 2; the closed formula is a conditional consequence of five open hypotheses H-X0 (H-C, H-gap-sp, H-gap-cond, H-rem, H-tag);
+- corrected notation: M=75 264 (collision chain incl. E(v)) vs M=75 216 (QSD chain without E(v)); v2's mixed M/nnz pair removed.
 
 ## Status
 
-The screening note *"Exotic Walk Constructions on the X0(2) Isogeny Graph"* was submitted to the Cryptology ePrint Archive as submission 2026/114635 and was **rejected on 25 December 2026** (editor's note: "Unclear or insufficient contribution to the field of cryptology"). It is not an ePrint publication. Its content is retained here as a negative-results appendix and motivation for the ARC sponge; the ARC sponge v2 preprint is self-contained.
+The earlier screening note *"Exotic Walk Constructions on the X0(2) Isogeny Graph"* (2026/114635) was rejected on 25 December 2026 and is retained here as the negative-results/screening archive and motivation. The ARC Sponge note is revised on ePrint as `xxxx/114699`; version 3 is the current version. The frozen-lines data note is `xxxx/114701` and is unchanged.
 
 ## Files
 
-- `arc-sponge.pdf` — current revised note (v2, 12 pages; built from `arc-sponge-v2.build.cjs`)
-- `arc-sponge-v2.build.cjs` — source build script for the v2 PDF (Node.js + MultiTool pdf helper runtime)
-- `arc-sponge-v2-companion.zip` — companion archive: v2 PDF, build script, computational scripts (`calc-0061.py`, `calc-0102.py`, `calc-0102b.py`, `calc-0103.py`, `stats_final_table.py`, `stats_new_paper.py`), graph arithmetic (`x02.py`, `cardano_roots.py`, `isogen_hc.py`), `novelty42.py`, and a README describing the files
-- `arc-sponge.html`, `arc-sponge.tex` — older v1 HTML/LaTeX sources (not updated to v2)
-- `frozen-lines.md` — full data on the frozen lines: σ-CLOCK (v10–v12), ARC-VDF, ARC-KMAC
+- `arc-sponge.pdf` — current revised preprint (v3, 16 pages)
+- `arc-sponge-v3.pdf` — versioned copy of the same v3 PDF
+- `arc-sponge-v3.build.cjs` — source build script for the v3 PDF (Node.js + MultiTool pdf helper runtime)
+- `arc-sponge-v3-companion.zip` — companion archive: v3 PDF, build script, computational scripts and graph arithmetic
+- `arc-sponge-v2.pdf`, `arc-sponge-v2.build.cjs`, `arc-sponge-v2-companion.zip` — previous v2 artifacts kept for history
+- `arc-sponge.html`, `arc-sponge.tex` — older v1 HTML/LaTeX sources (not updated to v3)
+- `frozen-lines.md` — full data on the frozen lines: sigma-CLOCK (v10-v12), ARC-VDF, ARC-KMAC
 - `frozen-lines.pdf`, `frozen-lines.html` — the same data note as PDF/HTML
 - `COMMENTS-42.md` — follow-up comments and updated verdicts for the 42 screened variants
-- `novelty42.py`, `stability.py`, `refine20.py`, `x02.py`, `isogen_hc.py`, `cardano_roots.py` — reference code of the screening note (`novelty42.py` implements the 42 variants)
+- `novelty42.py`, `stability.py`, `refine20.py`, `x02.py`, `isogen_hc.py`, `cardano_roots.py` — reference code of the screening note
 - `novelty42.txt`, `stability.txt`, `refine20.txt` — raw outputs of the screening
-- `main.tex`, `arc-sponge.tex` — earlier LaTeX sources
+- `main.tex` — source of the earlier screening note (prior-art scan text and 42-variant table)
 
 ## Run
 
@@ -39,11 +42,11 @@ python stability.py
 python refine20.py
 ```
 
-Python 3.8+, no third-party packages for the screening scripts. The ARC sponge v2 statistics used NumPy/SciPy; the companion archive records the original swarm scripts as run (some paths inside them point to the original working directories and may need adjusting before rerunning). The paper lists all reproducible values and pseudocode.
+Python 3.8+, no third-party packages for the screening scripts. The ARC sponge v3 statistics used NumPy/SciPy; the companion archive records the original swarm scripts as run (some paths inside them point to the original working directories and may need adjusting before rerunning). The paper lists all reproducible values and pseudocode.
 
 ## Result in one line
 
-ARC sponge state is (v, A): a vertex of the X0(2) graph and a c-bit accumulator; canonical step v4+te (two message bits per step, edge-tagged sibling branch, step tag r_i), block mode with Feistel flush v4+te-F. Differential and collision analysis on toy graphs p=191..2351 gives a closed formula c_eff = h/4 + 5/(16 q_merge n), finite-time absorption oracle ε(L,c), collision oracle p_coll = 2^{-c} Σπ_v² + O(ε²), static predictors, and generic multi-block bounds (Joux, Kelsey–Schneier blocked by positional binding, herding).
+ARC sponge state is (v, A): a vertex of the X0(2) graph and a c-bit accumulator; canonical step v4+te (two message bits per step, edge-tagged sibling branch, step tag r_i), block mode with Feistel flush v4+te-F. Differential and collision analysis on toy graphs p=191..2351 gives `c_eff = h_0/4 + 5*S_2/(16*q)`, finite-time absorption oracle eps(L,c), collision oracle p_coll = 2^{-c} sum pi_v^2 + O(eps^2), static predictors, and generic multi-block bounds.
 
 ## Warning
 
