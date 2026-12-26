@@ -165,7 +165,7 @@ const H = require(path.join(SKILL, "helpers", "index.cjs"));
     "pbar_B^stat := (S_2 - D_0)/(2(1 - S_2)) = (n-2)/(2(n-1)^2) = 1/(2n) - 1/(2n(n-1)^2); (4) for C := s_0 + s_1 " +
     "(depends on the ArcBase labelling), s_b = sum_w binom(N_b(w), 2), N_b(w) = #{v : f_b(v) = w}, and q := C/[n(n-1)]: " +
     "H = (2C-1)/(2n-1)^2 and h_0 := ||delta||_2^2 / q = (1 - 1/(2C))(1 - 1/(2n-1)^2), where delta(w) = A_0(w) - pi_w and " +
-    "A_0(w) = N_0(w)/n.", { size: 10.5, gap: 8 });
+    "A_0(w) = sum_{v: f_0(v)=w} pi_v (the pi-weighted pullback, not N_0(w)/n).", { size: 10.5, gap: 8 });
   H.paragraph(doc,
     "Status of Theorem 1. The static part is a proved theorem for all primes p >= 23, p = 11 (mod 12); the uniqueness of " +
     "pi is conditional on irreducibility of P (checked for p = 191, 431, 983, not proved for all p); no uniform-in-p " +
